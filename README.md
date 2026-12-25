@@ -1,12 +1,12 @@
 # Cennet
 
-**[Play it in your browser](https://emremct.github.io/cennet/)** (a computer is best, with sound)
+**[Tarayıcıda oyna](https://emremct.github.io/cennet/)** · **[Play in English](https://emremct.github.io/cennet/?lang=en)** (a computer is best, with sound)
 
 *cennet* (n., Turkish): paradise. Also a woman's name.
 
 ![Title](docs/title.jpg)
 
-A short game about Cennet, who listens to everyone all day and draws at night. The real world is three-dimensional and lit by one lamp. The world inside her is made of ink, and you draw it with her. Nothing in it can be lost or failed. It takes about twenty minutes. In Turkish and English.
+A short game about Cennet, who listens to everyone all day and draws at night. The real world is three-dimensional and lit by one lamp. The world inside her is made of ink, and you draw it with her. Nothing in it can be lost or failed. It takes about twenty minutes. It is written in Turkish and opens in Turkish; the title page and the menu switch it to English.
 
 | | |
 |---|---|
@@ -22,7 +22,7 @@ A short game about Cennet, who listens to everyone all day and draws at night. T
 
 ## Controls
 
-Hold the mouse button (or a finger, or Space) and draw. In the courtyard, press and hold where you want to walk, or use W A S D. **Esc** opens the menu: chapters, language, sound.
+Hold the mouse button (or a finger, or Space) and draw. In the courtyard, press and hold where you want to walk, or use W A S D. **Esc** or **M**, or the sign in the top right corner, opens the menu: chapters, language, sound. **F**, or the sign next to it, makes the game fullscreen.
 
 If your hand hesitates, a dotted line shows one way to do it. It is never the only way.
 

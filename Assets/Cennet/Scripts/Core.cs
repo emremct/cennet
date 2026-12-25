@@ -90,8 +90,9 @@ namespace Cennet
             if (plate) { band = new Layer("plate", transform, tm.sortingOrder - 2); band.ink.Glow(Vector2.zero, 1, new Color(.05f, .03f, .06f, .95f)); band.Upload(); var b = tm.textBounds; band.t.localPosition = b.center; band.t.localScale = new Vector3(b.extents.x * 1.35f + b.extents.y * 2, b.extents.y * 3.4f, 1); band.Alpha = 0; }
             var go = new GameObject("shade"); go.transform.SetParent(transform, false); under = go.AddComponent<TextMeshPro>(); under.font = tm.font; under.text = tm.text; under.fontSize = tm.fontSize; under.alignment = tm.alignment; under.rectTransform.sizeDelta = tm.rectTransform.sizeDelta; under.textWrappingMode = tm.textWrappingMode; under.lineSpacing = tm.lineSpacing; under.sortingOrder = tm.sortingOrder - 1; under.ForceMeshUpdate(); foreach (var r in go.GetComponentsInChildren<Renderer>()) { var m = r.material; m.SetFloat("_FaceDilate", .55f); m.SetFloat("_OutlineSoftness", .85f); r.sortingOrder = tm.sortingOrder - 1; } Apply(); return this;
         }
-        public void Out(float f = 1.2f) { if (die < 0 || die > G.T) die = G.T; fadeOut = f; }
+        public void Out(float f = 1.2f) { if (!this) return; if (die < 0 || die > G.T) die = G.T; fadeOut = f; }
         public void Shift(Vector3 d) { basePos += d; }
+        public void Set(string s) { tm.text = s; tm.ForceMeshUpdate(); }
         public void SetColor(Color c) { col = c; }
         void LateUpdate() { Apply(); }
         void Apply()

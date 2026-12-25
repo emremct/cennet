@@ -7,12 +7,12 @@ namespace Cennet
 {
     public class Game : MonoBehaviour
     {
-        public Bot bot; public string chapterName = "boot"; public Snd snd; public Chapter now; public Menu menu; Coroutine flow; public bool paused;
+        public Bot bot; public string chapterName = "boot"; public Snd snd; public Chapter now; public Menu menu; Corner corner; Coroutine flow; public bool paused;
         static readonly Func<Chapter>[] pages = { () => new Title(), () => new NightRoom(), () => new Desk(), () => new LinePage(), () => new Listener(), () => new Courtyard(), () => new Loop(), () => new Child(), () => new TearRoom(), () => new Colour(), () => new Portrait(), () => new Morning(), () => new YourPage() };
         void Awake()
         {
-            G.game = this; G.T = 0; Application.targetFrameRate = Application.platform == RuntimePlatform.WebGLPlayer ? -1 : 60; QualitySettings.vSyncCount = 1; ((UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline).renderScale = 1; G.tr = Application.systemLanguage == SystemLanguage.Turkish; if (PlayerPrefs.HasKey("tr")) G.tr = PlayerPrefs.GetInt("tr") == 1; if (Bot.Arg("-lang") != null) G.tr = Bot.Arg("-lang") == "tr";
-            G.rig = new Rig(transform); snd = new Snd(transform); menu = new Menu(transform); bot = Bot.Try(gameObject);
+            G.game = this; G.T = 0; Application.targetFrameRate = Application.platform == RuntimePlatform.WebGLPlayer ? -1 : 60; QualitySettings.vSyncCount = Bot.Has("-fulltest") ? 0 : 1; ((UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline).renderScale = 1; G.tr = PlayerPrefs.GetInt("dil", 1) == 1; if (Bot.Arg("-lang") != null) G.tr = Bot.Arg("-lang") == "tr";
+            G.rig = new Rig(transform); snd = new Snd(transform); menu = new Menu(transform); corner = new Corner(menu); bot = Bot.Try(gameObject);
             if (Bot.Arg("-chapter") == "real") { StartCoroutine(Gallery.RealTest(this)); return; } if (Bot.Arg("-chapter") == "pages") { StartCoroutine(Gallery.Pages(this)); return; } if (Bot.Arg("-chapter") == "gallery") { StartCoroutine(Gallery.Run(this)); return; } Go(int.Parse(Bot.Arg("-chapter", "0")));
         }
         public void Go(int i) { StopAllCoroutines(); Guide.None(); now = null; foreach (var s in FindObjectsByType<Say>(FindObjectsSortMode.None)) Destroy(s.gameObject); flow = StartCoroutine(Flow(i)); }
@@ -27,7 +27,7 @@ namespace Cennet
             }
             bot?.Quit("story"); Go(0);
         }
-        float pfT, pfMax; int pfN; string pfName; void Perf() { float u = Time.unscaledDeltaTime; if (pfName != chapterName) { pfName = chapterName; pfT = pfMax = 0; pfN = -30; } if (pfN++ < 0) return; pfT += u; pfMax = Mathf.Max(pfMax, u); if (pfN % 240 == 0) Debug.Log($"PERF {chapterName} {1000 * pfT / pfN:0.0} ms, worst {1000 * pfMax:0} ms, {Screen.width}x{Screen.height}"); }
+        float pfT, pfMax; int pfN; string pfName; void Perf() { if (Bot.Has("-fulltest") && (Time.frameCount == 400 || Time.frameCount == 800)) Full.Toggle(); if (Bot.Has("-fulltest") && (Time.frameCount == 390 || Time.frameCount == 700 || Time.frameCount == 1000 || Time.frameCount == 1400)) Debug.Log($"FULL {Full.On} {Screen.width}x{Screen.height} {Full.Label}"); float u = Time.unscaledDeltaTime; if (pfName != chapterName) { pfName = chapterName; pfT = pfMax = 0; pfN = -30; } if (pfN++ < 0) return; pfT += u; pfMax = Mathf.Max(pfMax, u); if (pfN % 240 == 0) Debug.Log($"PERF {chapterName} {1000 * pfT / pfN:0.0} ms, worst {1000 * pfMax:0} ms, {Screen.width}x{Screen.height}"); }
         /// <summary>When a machine cannot keep up, the picture gives up a little sharpness instead of its rhythm.</summary>
         float adT; int adN; void Adapt()
         {
@@ -37,8 +37,8 @@ namespace Cennet
         static bool Step(IEnumerator e) => e.MoveNext();
         void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) menu.Toggle();
-            G.dt = paused ? 0 : Mathf.Min(Time.deltaTime, .05f); G.T += G.dt; Shader.SetGlobalFloat("_GTime", G.T); G.uiBlock = paused; G.Input_(); if (!paused) { now?.Tick(); if (now != null) Guide.Tick(transform); Adapt(); if (Bot.Has("-perf")) Perf(); } menu.Tick(); snd.Tick(); if (!G.bot) Cursor.visible = paused || chapterName.StartsWith("0") || now is Courtyard || now is Colour;
+            if (Keyboard.current != null && (Keyboard.current.escapeKey.wasPressedThisFrame || Keyboard.current.mKey.wasPressedThisFrame)) menu.Toggle(); if (Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame) Full.Toggle(); bool inCorner = corner.Tick();
+            G.dt = paused ? 0 : Mathf.Min(Time.deltaTime, .05f); G.T += G.dt; Shader.SetGlobalFloat("_GTime", G.T); G.uiBlock = paused || inCorner; G.Input_(); if (!paused) { now?.Tick(); if (now != null) Guide.Tick(transform); Adapt(); if (Bot.Has("-perf")) Perf(); } menu.Tick(); snd.Tick(); if (!G.bot) Cursor.visible = paused || corner.near || chapterName.StartsWith("0") || now is Courtyard || now is Colour;
         }
         void LateUpdate() { G.rig.Tick(); Cennet.Real.LateAll(); Layer.Tick(G.T); }
     }
