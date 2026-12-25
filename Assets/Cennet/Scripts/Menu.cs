@@ -1,0 +1,28 @@
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Cennet
+{
+    /// <summary>The little menu behind Esc: go on, language, sound, chapters, quit.</summary>
+    public class Menu
+    {
+        readonly Transform t; class Item { public TextMeshPro tm; public System.Action act; public System.Func<string> text; public Vector2 half; } readonly List<Item> items = new List<Item>(); float a; bool open; readonly Material veil; const float D = 1.2f; bool was;
+        public static readonly string[,] Names = { { "Baştan", "From the start" }, { "Gece", "Night" }, { "Çizgi", "The Line" }, { "Dinleyen", "The Listener" }, { "Avlu", "The Courtyard" }, { "Labirent", "The Labyrinth" }, { "Çocuk", "The Child" }, { "Renk", "Colour" }, { "Portre", "The Portrait" } }; static readonly int[] Page = { 0, 1, 3, 4, 5, 6, 7, 9, 10 };
+        public Menu(Transform root)
+        {
+            t = new GameObject("Menu").transform; t.SetParent(G.rig.t, false); t.localPosition = new Vector3(0, 0, D); veil = Res.QuadObj("v", Res.Veil, t, 5100, out var go); go.transform.localScale = new Vector3(6, 3, 1); veil.SetVector("_C", new Color(.03f, .02f, .035f, .88f)); float y = .24f;
+            Add(() => G.L("Devam et", "Go on"), ref y, .036f, Toggle); Add(() => G.L("Dil: Türkçe", "Language: English"), ref y, .026f, () => { G.tr = !G.tr; PlayerPrefs.SetInt("tr", G.tr ? 1 : 0); }); Add(() => G.L("Ses: ", "Sound: ") + (Snd.master > 0 ? G.L("açık", "on") : G.L("kapalı", "off")), ref y, .026f, () => Snd.master = Snd.master > 0 ? 0 : 1); y -= .02f;
+            for (int i = 0; i < 9; i++) { int k = i; Add(() => G.L(Names[k, 0], Names[k, 1]), ref y, .023f, () => { Toggle(); G.game.Go(Page[k]); }); } y -= .02f; if (!Application.isMobilePlatform && Application.platform != RuntimePlatform.WebGLPlayer) Add(() => G.L("Çık", "Quit"), ref y, .026f, Application.Quit); t.gameObject.SetActive(false);
+        }
+        void Add(System.Func<string> s, ref float y, float size, System.Action act) { var go = new GameObject("item"); go.transform.SetParent(t, false); go.transform.localPosition = new Vector3(0, y, -.01f); var m = go.AddComponent<TextMeshPro>(); m.font = Say.Italic; m.fontSize = size * 10; m.alignment = TextAlignmentOptions.Center; m.rectTransform.sizeDelta = new Vector2(1, size * 1.3f); m.sortingOrder = 5110; items.Add(new Item { tm = m, act = act, text = s, half = new Vector2(.2f, size * .62f) }); y -= size * 1.32f; }
+        public void Toggle() { open = !open; G.game.paused = open; if (open) t.gameObject.SetActive(true); }
+        public void Tick()
+        {
+            float dt = Time.unscaledDeltaTime; a = Mathf.MoveTowards(a, open ? 1 : 0, dt * 4); if (a <= 0) { t.gameObject.SetActive(false); return; } veil.SetFloat("_T", a); AudioListener.pause = false; G.game.snd.duck = Mathf.Lerp(1, .35f, a);
+            var p = Pointer.current; Vector2 sp = p != null ? p.position.ReadValue() : Vector2.zero; var r = G.rig.cam.ScreenPointToRay(sp); Vector3 lp = t.InverseTransformPoint(r.GetPoint(D / Mathf.Max(.2f, Vector3.Dot(r.direction, G.rig.t.forward)))); bool now = p != null && (p.press.isPressed || p.press.wasPressedThisFrame), click = now && !was; was = now;
+            foreach (var i in items) { Vector2 d = (Vector2)lp - (Vector2)i.tm.transform.localPosition; bool h = Mathf.Abs(d.x) < i.half.x && Mathf.Abs(d.y) < i.half.y; i.tm.text = i.text(); i.tm.color = h ? new Color(1, .72f, .3f, a) : new Color(.95f, .9f, .8f, a * .85f); if (h && click && open) { i.act(); break; } }
+        }
+    }
+}

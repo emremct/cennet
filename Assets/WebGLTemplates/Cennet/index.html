@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Cennet</title>
+<meta name="description" content="A short hand-drawn game about a woman who listens to everyone, and a line that nobody asked for.">
+<style>
+  html,body{margin:0;height:100%;background:#0c090e;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+  #load{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0c090e;color:#f0dfc0;font-family:"Cormorant Garamond",Cormorant,Georgia,"Times New Roman",serif;transition:opacity 1.6s;text-align:center;padding:0 24px}
+  #load h1{font-weight:500;font-size:clamp(44px,8vw,84px);margin:0 0 6px;letter-spacing:.02em}
+  #load p{font-style:italic;font-size:clamp(16px,2.2vw,21px);margin:18px 0 0;opacity:.75;min-height:1.4em}
+  svg{width:min(420px,72vw);height:60px;overflow:visible}
+  path{fill:none;stroke:#c8903a;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .5s}
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+<div id="load"><h1>Cennet</h1><svg viewBox="0 0 420 60"><path pathLength="1" id="line" d="M4 38C40 8 66 10 92 34s52 20 78-4 58-26 82 2 44 26 70 6 38-24 58-10c12 8 10 24-3 25-10 1-14-10-7-16"/></svg><p id="say"></p></div>
+<script>
+  var tr=(navigator.language||"").toLowerCase().indexOf("tr")===0,say=document.getElementById("say"),line=document.getElementById("line"),load=document.getElementById("load"),canvas=document.getElementById("unity-canvas");
+  say.textContent=tr?"mürekkep hazırlanıyor… sesi açın":"preparing the ink… best with sound";
+  var gl=document.createElement("canvas").getContext("webgl2");
+  function fail(){say.textContent=tr?"Bu tarayıcı oyunu açamadı. Bilgisayarda güncel bir Chrome, Edge ya da Safari deneyin.":"This browser could not open the game. Please try a current Chrome, Edge or Safari on a computer.";}
+  if(!gl)fail();else{
+    var s=document.createElement("script");s.src="Build/{{{ LOADER_FILENAME }}}";s.onerror=fail;
+    s.onload=function(){createUnityInstance(canvas,{arguments:[],dataUrl:"Build/{{{ DATA_FILENAME }}}",frameworkUrl:"Build/{{{ FRAMEWORK_FILENAME }}}",codeUrl:"Build/{{{ CODE_FILENAME }}}",streamingAssetsUrl:"StreamingAssets",companyName:"{{{ COMPANY_NAME }}}",productName:"{{{ PRODUCT_NAME }}}",productVersion:"{{{ PRODUCT_VERSION }}}",devicePixelRatio:Math.min(window.devicePixelRatio||1,1.5),showBanner:function(m,t){if(t==="error"){console.error(m);}}},function(p){line.style.strokeDashoffset=1-p;}).then(function(u){window.cennet=u;load.style.opacity=0;setTimeout(function(){load.remove();},1700);canvas.focus();}).catch(function(e){console.error(e);fail();});};
+    document.body.appendChild(s);
+  }
+  canvas.addEventListener("contextmenu",function(e){e.preventDefault();});
+</script>
+</body>
+</html>

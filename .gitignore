@@ -112,3 +112,23 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Unity's own template and tutorial files are not part of this game (its render settings are)
+/Assets/Audio*
+/Assets/Materials*
+/Assets/Prefabs*
+/Assets/Scenes*
+/Assets/Skyboxes*
+/Assets/Tutorials*
+/Assets/UI*
+/Assets/VFX*
+/Assets/SourceFiles/*
+!/Assets/SourceFiles/Settings
+!/Assets/SourceFiles/Settings.meta
+!/Assets/SourceFiles/InputSystem
+!/Assets/SourceFiles/InputSystem.meta
+.vscode/
+__pycache__/
+# reference photographs never belong here
+/ref/
+/.claude/
