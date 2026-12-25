@@ -11,10 +11,11 @@ namespace Cennet
     public static class Full
     {
 #if UNITY_WEBGL && !UNITY_EDITOR
-        [DllImport("__Internal")] static extern int CennetIsFull(); [DllImport("__Internal")] static extern int CennetCanFull(); [DllImport("__Internal")] static extern void CennetFull();
+        [DllImport("__Internal")] static extern int CennetIsFull(); [DllImport("__Internal")] static extern int CennetCanFull(); [DllImport("__Internal")] static extern void CennetFull(); [DllImport("__Internal")] static extern int CennetPhone(); static int ph = -1; /// <summary>A phone or a tablet.</summary>
+        public static bool Phone { get { if (ph < 0) ph = CennetPhone(); return ph == 1; } }
         static int can = -1; public static bool Can { get { if (can < 0) can = CennetCanFull(); return can == 1; } } public static bool On => CennetIsFull() == 1; public static void Toggle() { if (Can) CennetFull(); }
 #else
-        public static bool Can => !Application.isMobilePlatform; public static bool On => Screen.fullScreen;
+        public static bool Phone => Application.isMobilePlatform || Bot.Has("-phone"); public static bool Can => !Application.isMobilePlatform; public static bool On => Screen.fullScreen;
         public static void Toggle() { var r = Screen.currentResolution; if (Screen.fullScreen) { var d = Screen.mainWindowDisplayInfo; int h = Mathf.RoundToInt(Mathf.Min(d.height, d.width * 9 / 16f) * .7f); Screen.fullScreenMode = FullScreenMode.Windowed; Screen.fullScreen = false; G.game.StartCoroutine(Shrink(h * 16 / 9, h)); } else Screen.SetResolution(r.width, r.height, FullScreenMode.FullScreenWindow); }
 #endif
 #if !UNITY_WEBGL || UNITY_EDITOR
@@ -36,8 +37,8 @@ namespace Cennet
         public bool Tick()
         {
             if (G.bot) { t.gameObject.SetActive(false); return false; }
-            var cam = G.rig.cam; float hh = D * Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad), hw = hh * cam.aspect, s = hh * .042f, pad = hh * .105f; bool can = Full.Can; menu.t.localPosition = new Vector3(hw - pad, hh - pad, 0); full.t.localPosition = new Vector3(hw - pad - hh * .15f, hh - pad, 0); full.go.SetActive(can);
-            var p = Pointer.current; Vector2 q = p != null ? p.position.ReadValue() : new Vector2(-999, -999); float H = Screen.height, u = H * .5f / hh; Vector2 C(Layer l) => new Vector2(Screen.width * .5f + l.t.localPosition.x * u, H * .5f + l.t.localPosition.y * u); float r = H * .036f; bool om = Vector2.Distance(q, C(menu)) < r, of = can && Vector2.Distance(q, C(full)) < r; near = Vector2.Distance(q, C(menu)) < H * .17f;
+            var cam = G.rig.cam; float hh = D * Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad), hw = hh * cam.aspect, big = Hand.Touch ? 1.75f : 1, s = hh * .042f * big, pad = hh * .105f * (Hand.Touch ? 1.9f : 1); bool can = Full.Can; menu.t.localPosition = new Vector3(hw - pad, hh - pad, 0); full.t.localPosition = new Vector3(hw - pad - hh * .15f * big, hh - pad, 0); full.go.SetActive(can);
+            var p = Pointer.current; Vector2 q = p != null ? p.position.ReadValue() : new Vector2(-999, -999); float H = Screen.height, u = H * .5f / hh; Vector2 C(Layer l) => new Vector2(Screen.width * .5f + l.t.localPosition.x * u, H * .5f + l.t.localPosition.y * u); float r = H * .036f * big; bool om = Vector2.Distance(q, C(menu)) < r, of = can && Vector2.Distance(q, C(full)) < r; near = Vector2.Distance(q, C(menu)) < H * .17f;
             bool now = p != null && (p.press.isPressed || p.press.wasPressedThisFrame), click = now && !was; was = now; if (click && (om || of)) { hold = true; if (om) m.Toggle(); else Full.Toggle(); } if (!now) hold = false;
             a = Mathf.MoveTowards(a, m.Open ? .9f : near ? 1 : .55f, Time.unscaledDeltaTime * 3); menu.Alpha = om ? 1 : a * .9f; full.Alpha = of ? 1 : a * .9f; menu.t.localScale = Vector3.one * s * (om ? 1.2f : 1); full.t.localScale = Vector3.one * s * (of ? 1.2f : 1); if (can && Full.On != drawnOn) Arrows(!drawnOn); return hold || om || of;
         }

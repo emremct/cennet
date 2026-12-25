@@ -11,11 +11,11 @@ namespace Cennet
         static readonly Func<Chapter>[] pages = { () => new Title(), () => new NightRoom(), () => new Desk(), () => new LinePage(), () => new Listener(), () => new Courtyard(), () => new Loop(), () => new Child(), () => new TearRoom(), () => new Colour(), () => new Portrait(), () => new Morning(), () => new YourPage() };
         void Awake()
         {
-            G.game = this; G.T = 0; Application.targetFrameRate = Application.platform == RuntimePlatform.WebGLPlayer ? -1 : 60; QualitySettings.vSyncCount = Bot.Has("-fulltest") ? 0 : 1; ((UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline).renderScale = 1; G.tr = PlayerPrefs.GetInt("dil", 1) == 1; if (Bot.Arg("-lang") != null) G.tr = Bot.Arg("-lang") == "tr";
+            G.game = this; G.T = 0; Application.targetFrameRate = Application.platform == RuntimePlatform.WebGLPlayer ? -1 : 60; QualitySettings.vSyncCount = Bot.Has("-fulltest") ? 0 : 1; ((UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline).renderScale = 1; if (Full.Phone) { var pa = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline; pa.msaaSampleCount = 2; pa.renderScale = .9f; pa.mainLightShadowmapResolution = 1024; } G.tr = PlayerPrefs.GetInt("dil", 1) == 1; if (Bot.Arg("-lang") != null) G.tr = Bot.Arg("-lang") == "tr";
             G.rig = new Rig(transform); snd = new Snd(transform); menu = new Menu(transform); corner = new Corner(menu); bot = Bot.Try(gameObject);
             if (Bot.Arg("-chapter") == "real") { StartCoroutine(Gallery.RealTest(this)); return; } if (Bot.Arg("-chapter") == "pages") { StartCoroutine(Gallery.Pages(this)); return; } if (Bot.Arg("-chapter") == "gallery") { StartCoroutine(Gallery.Run(this)); return; } Go(int.Parse(Bot.Arg("-chapter", "0")));
         }
-        public void Go(int i) { StopAllCoroutines(); Guide.None(); now = null; foreach (var s in FindObjectsByType<Say>(FindObjectsSortMode.None)) Destroy(s.gameObject); flow = StartCoroutine(Flow(i)); }
+        public void Go(int i) { StopAllCoroutines(); Guide.None(); now = null; foreach (var s in FindObjectsByType<Say>(FindObjectsSortMode.None)) Destroy(s.gameObject); var ys = G.rig.t.Find("Yard signs"); if (ys) Destroy(ys.gameObject); flow = StartCoroutine(Flow(i)); }
         IEnumerator Flow(int i)
         {
             if (i <= 2) Pen.memory.Clear(); Cennet.Real.Hide();
@@ -38,7 +38,7 @@ namespace Cennet
         void Update()
         {
             if (Keyboard.current != null && (Keyboard.current.escapeKey.wasPressedThisFrame || Keyboard.current.mKey.wasPressedThisFrame)) menu.Toggle(); if (Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame) Full.Toggle(); bool inCorner = corner.Tick();
-            G.dt = paused ? 0 : Mathf.Min(Time.deltaTime, .05f); G.T += G.dt; Shader.SetGlobalFloat("_GTime", G.T); G.uiBlock = paused || inCorner; G.Input_(); if (!paused) { now?.Tick(); if (now != null) Guide.Tick(transform); Adapt(); if (Bot.Has("-perf")) Perf(); } menu.Tick(); snd.Tick(); if (!G.bot) Cursor.visible = paused || corner.near || chapterName.StartsWith("0") || now is Courtyard || now is Colour;
+            bool upright = Full.Phone && !G.bot && Screen.height > Screen.width; /* the page asks to turn the phone; the story waits */ G.dt = paused || upright ? 0 : Mathf.Min(Time.deltaTime, .05f); G.T += G.dt; Shader.SetGlobalFloat("_GTime", G.T); G.uiBlock = paused || inCorner || upright; G.Input_(); if (!paused) { now?.Tick(); if (now != null) Guide.Tick(transform); Adapt(); if (Bot.Has("-perf")) Perf(); } menu.Tick(); snd.Tick(); Hand.Tick(!paused && !corner.near && now != null && now.PenShown);
         }
         void LateUpdate() { G.rig.Tick(); Cennet.Real.LateAll(); Layer.Tick(G.T); }
     }

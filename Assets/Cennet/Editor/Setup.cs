@@ -32,7 +32,15 @@ namespace Cennet.EditorTools
         [MenuItem("Cennet/Build for Mac")]
         public static void Mac() { PlayerSettings.runInBackground = true; Build(BuildTarget.StandaloneOSX, "Builds/Mac/Cennet.app"); }
         [MenuItem("Cennet/Build for the web")]
-        public static void Web() { PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip; PlayerSettings.WebGL.decompressionFallback = true; PlayerSettings.WebGL.template = "PROJECT:Cennet"; PlayerSettings.WebGL.dataCaching = true; PlayerSettings.WebGL.nameFilesAsHashes = false; PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly; PlayerSettings.WebGL.powerPreference = WebGLPowerPreference.HighPerformance; PlayerSettings.WebGL.initialMemorySize = 256; PlayerSettings.WebGL.maximumMemorySize = 2048; PlayerSettings.SplashScreen.show = false; PlayerSettings.runInBackground = false; Build(BuildTarget.WebGL, "Builds/Web"); }
+        public static void Web() { EditorUserBuildSettings.webGLBuildSubtarget = WebGLTextureSubtarget.DXT; EditorUserBuildSettings.overrideMaxTextureSize = 0; Web("Builds/Web"); }
+        static void Web(string path) { PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip; PlayerSettings.WebGL.decompressionFallback = true; PlayerSettings.WebGL.template = "PROJECT:Cennet"; PlayerSettings.WebGL.dataCaching = true; PlayerSettings.WebGL.nameFilesAsHashes = false; PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly; PlayerSettings.WebGL.powerPreference = WebGLPowerPreference.HighPerformance; PlayerSettings.WebGL.initialMemorySize = 256; PlayerSettings.WebGL.maximumMemorySize = 2048; PlayerSettings.SplashScreen.show = false; PlayerSettings.runInBackground = false; Build(BuildTarget.WebGL, path); }
+        /// <summary>The same game with smaller pictures in the format of phones. Only its data file is used, next to the web build.</summary>
+        [MenuItem("Cennet/Build for phones (web)")]
+        public static void Phone()
+        {
+            var o = EditorUserBuildSettings.webGLBuildSubtarget; int m = EditorUserBuildSettings.overrideMaxTextureSize; EditorUserBuildSettings.webGLBuildSubtarget = WebGLTextureSubtarget.ASTC; EditorUserBuildSettings.overrideMaxTextureSize = 1024;
+            try { Web("Builds/Phone"); } finally { EditorUserBuildSettings.webGLBuildSubtarget = o; EditorUserBuildSettings.overrideMaxTextureSize = m; }
+        }
         static void Build(BuildTarget t, string path)
         {
             AssetDatabase.Refresh(); Directory.CreateDirectory(Path.GetDirectoryName(path)); var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { Scene }, locationPathName = path, target = t, options = BuildOptions.None });

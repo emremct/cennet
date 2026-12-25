@@ -181,7 +181,13 @@ for i,z in enumerate(zs):
     g=np.clip((zw-z)/(zw-zb),0,1); r0=Rr[min(i,33)]+.0032+.004*st(0,.2,g); fold=(.55*np.sin(9*th+ph[0])+.35*np.sin(14*th+ph[1]+2.2*g)+.30*np.sin(5*th+ph[2])+.15*np.sin(23*th+ph[3])); fl=.215*g**1.15; rr=r0+fl*(1+.16*np.cos(2*th+math.pi))+fold*(.002+.036*g**1.2)*st(.0,.25,g)
     front=np.clip(-D[:,1],0,1); dz=(.010*np.exp(-((np.abs(D[:,0])-.42)/.22)**2)*(D[:,1]<0)-.040*np.clip(D[:,1],0,1)**2 )*(1-st(0,5,i)) ; sag=.012*np.sin(3*th+ph[4])*g**3
     for a_ in range(NA): dv.append((D[a_,0]*rr[a_],cy+D[a_,1]*rr[a_],z+dz[a_]+sag[a_])); duv.append((a_/NA*2.0,(ztop-z)*1.15))
-dv=np.array(dv); df=[[i*NA+k,i*NA+(k+1)%NA,(i+1)*NA+(k+1)%NA,(i+1)*NA+k] for i in range(NR-1) for k in range(NA)]
+dv=np.array(dv)
+# the top of the bodice lies on her: closely at the back and under the arms, more freely in front
+for i in range(12):
+    k=1-st(1,12,i)
+    for a_ in range(NA):
+        p=dv[i*NA+a_]; loc,no,_,_=bvh.find_nearest(Vector(p)); hug=k*(.25+.72*st(-.45,.15,D[a_,1])); q=np.array(loc)+np.array(no)*.0030; q[2]=p[2]; dv[i*NA+a_]=p*(1-hug)+q*hug
+df=[[i*NA+k,i*NA+(k+1)%NA,(i+1)*NA+(k+1)%NA,(i+1)*NA+k] for i in range(NR-1) for k in range(NA)]
 def leaves(N=1024,seed=6):
     """her summer dress: big leaves in every colour, one over the other"""
     g=np.random.default_rng(seed); im=np.ones((N,N,3),np.float32)*np.array([.93,.88,.80]); y,x=np.mgrid[0:N,0:N]; C=[('C2307E'),('E8622A'),('1F8088'),('7A8530'),('5A2A6A'),('E9A0A8'),('F2E8D8'),('C8283C'),('F0913A'),('8E2358'),('2A5A70'),('F4D8C0')]
@@ -194,10 +200,22 @@ for p in dress.data.polygons:
 def onbody(p,off):
     loc,no,_,d=bvh.find_nearest(Vector(p)); return np.array(loc)+np.array(no)*off
 strapm=mat('strap',lin('C2557A'),.7)
-for sd in(1,-1):
-    A_=np.array([sd*.088,cy-.12,ztop+.018]); B_=np.array([sd*.082,cy+.10,ztop-.03]); C_=np.array([sd*.098,cy-.0,J['neck01'][2]+.01]); P=[]
-    for t in np.linspace(0,1,26): p=(1-t)**2*A_+2*t*(1-t)*(C_+[0,0,.07])+t*t*B_; P.append(onbody(p,.0058))
-    P[0]=dv[np.argmin(np.linalg.norm(dv[:NA]-P[0],axis=1))]; P[-1]=dv[np.argmin(np.linalg.norm(dv[:NA]-P[-1],axis=1))]; tube('strap',smooth(P,3),.0032,strapm,8)
+def ribbon(name,P,N,w,h,m_,seg=10):
+    """a flat band with rounded edges; w and h are half its width and thickness"""
+    T=np.gradient(P,axis=0); v=[];n_=len(P)
+    for p,t,no in zip(P,T,N): t=unit(t); sd_=unit(np.cross(t,no)); up_=unit(np.cross(sd_,t)); v+=[p+sd_*w*math.cos(a)+up_*h*math.sin(a) for a in np.linspace(0,2*np.pi,seg+1)[:-1]]
+    return mesh(name,v,[[i*seg+k,i*seg+(k+1)%seg,(i+1)*seg+(k+1)%seg,(i+1)*seg+k] for i in range(n_-1) for k in range(seg)],None,m_)
+def edge(x,back):
+    """the point on the upper hem of the dress at this distance from the middle"""
+    q=dv[:NA]; k=np.where((q[:,1]>cy)==back)[0]; return q[k[np.abs(q[k,0]-x).argmin()]]
+for sd in(1,-1): # thin straps that lie on the skin all the way, from the front hem over the shoulder to the back
+    eA,eB=edge(sd*.076,False),edge(sd*.074,True); c0=np.array([0,(eA[1]+eB[1])/2,min(eA[2],eB[2])-.02]); an=lambda p:math.atan2(p[2]-c0[2],-(p[1]-c0[1])); a0,a1=an(eA),an(eB); a1=a1 if a1>0 else a1+2*math.pi; P=[];N_=[]
+    for t in np.linspace(0,1,70):
+        a=a0+(a1-a0)*t; x=eA[0]+(eB[0]-eA[0])*t+sd*.008*math.sin(math.pi*t); d=np.array([0,-math.cos(a),math.sin(a)]); o=np.array([x,c0[1],c0[2]])+d*.32; h=bvh.ray_cast(Vector(o),Vector(-d),.32); p=np.array(h[0]); no=np.array(h[1]); P.append(p+no*.0034); N_.append(no)
+    P=smooth(P,2); N_=smooth(N_,4)
+    for e_,i0,sg_ in((eA,0,1),(eB,len(P)-1,-1)): # the ends go down behind the hem
+        for k in range(9): i=i0+sg_*k; w_=(1-k/9)**1.5; P[i]=P[i]*(1-w_)+(e_+np.array([0,0,-.004]))*w_
+    ribbon('strap',P,N_,.0046,.0011,strapm)
 # jewellery: a dark round stone on a cord, beads on her left wrist, small hoops
 cord=mat('cord',lin('2A1614'),.6); garnet=mat('garnet',lin('4A0C1C'),.12,0,**{'Coat Weight':1.}); jade=mat('jade',lin('1E5A38'),.22,0,**{'Coat Weight':.6}); quartz=mat('quartz',lin('E4DAD8'),.2)
 def ball(name,c,r,m_,sc_=(1,1,1),n=12):
@@ -208,7 +226,7 @@ def ball(name,c,r,m_,sc_=(1,1,1),n=12):
     return mesh(name,v,f,None,m_)
 nk=J['neck01']; P=[]
 for t in np.linspace(-1,1,41): P.append(onbody([.085*math.sin(t*1.9)*(1 if abs(t)<.95 else 1),nk[1]-.055*math.cos(t*2.6)-.05,nk[2]+.030-.122*(1-abs(t)**1.5)],.0050))
-tube('cord',smooth(P,8),.0011,cord,6); pc=P[20]; pn=np.array(bvh.find_nearest(Vector(pc))[1]); ball('pendant',pc+pn*.006+[0,0,-.016],.0155,garnet,(1,.45,1),24); tube('pendantring',[pc+pn*.006+[.0165*math.cos(a),0,-.016+.0165*math.sin(a)] for a in ring],.0014,gold,8,True)
+cp_=smooth(P,8); tube('cord',cp_,.0011,cord,6); pc=cp_[20]; pn=np.array(bvh.find_nearest(Vector(pc))[1]); ball('pendant',pc+pn*.006+[0,0,-.016],.0155,garnet,(1,.45,1),24); tube('pendantring',[pc+pn*.006+[.0165*math.cos(a),0,-.016+.0165*math.sin(a)] for a in ring],.0014,gold,8,True)
 wl=J['wrist.L']; ax=unit(wl-np.array(rig.data.bones['lowerarm02.L'].head_local)); e1=unit(np.cross(ax,[0,0,1])); e2=np.cross(ax,e1)
 for row,(ms,rb,at) in enumerate(((garnet,.0036,-.030),(jade,.0050,-.018))):
     c_=wl+ax*at; n_=26 if row==0 else 19; hits=[]

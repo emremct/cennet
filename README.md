@@ -1,6 +1,6 @@
 # Cennet
 
-**[Tarayıcıda oyna](https://emremct.github.io/cennet/)** · **[Play in English](https://emremct.github.io/cennet/?lang=en)** (a computer is best, with sound)
+**[Tarayıcıda oyna](https://emremct.github.io/cennet/)** · **[Play in English](https://emremct.github.io/cennet/?lang=en)** (computer, tablet or phone; best with sound)
 
 *cennet* (n., Turkish): paradise. Also a woman's name.
 
@@ -22,7 +22,13 @@ A short game about Cennet, who listens to everyone all day and draws at night. T
 
 ## Controls
 
-Hold the mouse button (or a finger, or Space) and draw. In the courtyard, press and hold where you want to walk, or use W A S D. **Esc** or **M**, or the sign in the top right corner, opens the menu: chapters, language, sound. **F**, or the sign next to it, makes the game fullscreen.
+**Drawing.** Hold the mouse button, a finger or Space, and draw.
+
+**The knots and the labyrinth.** A golden ring shows where your hand is. Take hold of the glowing bead and lead it along the thread; in the labyrinth, press and hold and draw your light towards the glowing gate (arrow keys and A D work too).
+
+**The courtyard.** Tap or click where you want to go, or use W A S D. Drag to look around (or Q and E). Columns of light stand under the pages you are looking for, sparks on the water lead to the nearest one, and an arrow appears when it is out of the picture.
+
+**Everywhere.** **Esc** or **M**, or the sign in the top right corner, opens the menu: chapters, language, sound. **F**, or the sign next to it, makes the game fullscreen. On a phone, hold it sideways. Safari on the iPhone has no fullscreen button; add the page to your Home Screen instead and it opens without the browser around it.
 
 If your hand hesitates, a dotted line shows one way to do it. It is never the only way.
 
@@ -38,7 +44,7 @@ Unity 6 (URP) and C#, with everything built by scripts.
 - **The real world** (`art/`, Blender 5.3 without a window): the room and the courtyard are modelled in Python, and their light is path-traced once for a night and once for a morning, then stored in textures. Cennet is a MakeHuman body with her own face shape, strand hair, dress and jewellery. She has no recorded animation: breathing, walking, drawing and looking up are all computed while you play.
 - **Sound** (`tools/music.py`): all music is synthesised with NumPy. One theme in D minor returns in every chapter and reaches D major on the last page. The pen plays notes from the same scale.
 
-Open the folder with Unity 6000.7.1f1, then use the menu **Cennet > Prepare project** and **Cennet > Build for the web** or **Build for Mac**. Each script in `art/` and `tools/` says at the top how to run it.
+Open the folder with Unity 6000.7.1f1, then use the menu **Cennet > Prepare project** and **Cennet > Build for the web** or **Build for Mac**. **Build for phones (web)** makes the same game with smaller textures in a format phones can read; its `Phone.data.unityweb` goes next to the files of the web build, and the page picks the right one. Each script in `art/` and `tools/` says at the top how to run it.
 
 ## Credits
 

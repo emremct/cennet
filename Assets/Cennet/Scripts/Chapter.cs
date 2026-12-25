@@ -11,6 +11,8 @@ namespace Cennet
         protected readonly List<Figure> figures = new List<Figure>(); public abstract string Name { get; }
         public IEnumerator Run(Transform r) { root = r; pen = new Pen(root); pen.on = false; Guide.None(); snd.crayonPen = false; snd.major = false; rig.free = false; rig.follow = 2.2f; rig.sway = 1; rig.roll = 0; rig.fov = 32; Build(); return Story(); }
         protected abstract void Build(); protected abstract IEnumerator Story();
+        /// <summary>Whether her pen is on the page, following the hand.</summary>
+        public virtual bool PenShown => pen != null && pen.Shown;
         public virtual void Tick() { pen.Tick(); foreach (var f in figures) f.Tick(); }
         protected void Paper(Color a, Color b, Vector4 lamp, Color lampC, float size = 300) { if (!paper) { paper = Res.QuadObj("paper", Res.Paper, root, -1000, out var go); paperT = go.transform; } paperT.localScale = new Vector3(size, size, 1); paper.SetVector("_A", a); paper.SetVector("_B", b); paper.SetVector("_Lamp", lamp); paper.SetVector("_LampC", lampC); }
         protected void Wash(Color a, Color b, float scale) { paper.SetVector("_Wash1", a); paper.SetVector("_Wash2", b); paper.SetVector("_WashP", new Vector4(scale, 0, 0, 0)); }

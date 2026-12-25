@@ -11,14 +11,16 @@ namespace Cennet
         public static float botSpeed = 7; static float botT; static bool botDown; static List<Vector2> botPath;
         public static float z; public static void Path(List<Vector2> p, float wait = 5, float depth = 0) { path = p; z = depth; hold = false; since = G.T; delay = wait; }
         public static void Hold(bool h) { if (h != hold) since = G.T; hold = h; path = null; }
+        /// <summary>Show the way at once.</summary>
+        public static void Now() { urge = G.T + 3.5f; } static float urge;
         public static void None() { path = null; hold = false; since = G.T; }
         public static void Tick(Transform root)
         {
-            if (G.down) since = G.T; bool want = path != null && G.T - since > delay;
+            if (G.down) since = G.T; bool want = path != null && (G.T - since > delay || G.T < urge);
             if (dots == null || dots.go == null) { dots = new Layer("guide", root, 850); dots.ink.boil = .3f; }
             if (path != built) { built = path; shown = 0; dots.ink.Clear(); if (path != null) { float L = Cv.Length(path); for (float s = 0; s < L; s += .26f) dots.ink.Dot(Cv.At(path, s, out _), .035f, new Color(.95f, .62f, .15f, 1)); } dots.Upload(); }
             shown = Mathf.MoveTowards(shown, want ? 1 : 0, G.dt * 1.5f); dots.t.localPosition = new Vector3(0, 0, z - .02f); dots.Alpha = shown * (.55f + .35f * Mathf.Sin(G.T * 3)); dots.go.SetActive(shown > 0);
-            if (G.bot) Bot();
+            if (G.bot) { if (!G.botScreen.HasValue) Bot(); if (Hand.Pretend) Hand.Play(G.BotAt(), G.botHeld); }
         }
         static void Bot() // a patient imaginary player
         {
@@ -37,7 +39,7 @@ namespace Cennet
         public Action<List<Vector2>> done; public Func<Vector2, bool> allow; public List<Vector2> cur; List<float> ws; Layer live; readonly Transform root; readonly Layer nib; public readonly List<Vector3> occupied = new List<Vector3>(); Vector2 sm; float len, grown; int seed = 11; public float drawn; public float nibAlpha = 1; float nibA; Vector2 lastNib;
         public readonly List<Layer> layers = new List<Layer>();
         public Pen(Transform r) { root = r; nib = new Layer("nib", r, 880); }
-        public bool Drawing => cur != null;
+        public bool Drawing => cur != null; public bool Shown => on && nibA > .35f;
         public void Tick()
         {
             Vector2 w = G.World(z); float hgt = G.rig.Height;

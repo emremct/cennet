@@ -18,11 +18,11 @@ namespace Cennet
         public static void Input_()
         {
             bool now;
-            if (bot) { now = botHeld; screen = rig.cam.WorldToScreenPoint(botWorld3.HasValue ? botWorld3.Value : (Vector3)botWorld); }
-            else { var p = Pointer.current; now = p != null && (p.press.isPressed || p.press.wasPressedThisFrame) && Application.isFocused; if (p != null) screen = p.position.ReadValue(); if (Keyboard.current != null && Keyboard.current.spaceKey.isPressed) now = true; }
+            if (bot && !Hand.Pretend) { now = botHeld; screen = BotAt(); }
+            else { var p = Pointer.current; now = p != null && (p.press.isPressed || p.press.wasPressedThisFrame) && (bot || Application.platform == RuntimePlatform.WebGLPlayer || Application.isFocused); if (p != null) screen = p.position.ReadValue(); if (Keyboard.current != null && Keyboard.current.spaceKey.isPressed) now = true; }
             if (uiBlock) now = false; pressed = now && !was; released = !now && was; down = now; was = now;
         }
-        public static Vector3? botWorld3;
+        public static Vector3? botWorld3; public static Vector2? botScreen; public static Vector2 BotAt() => botScreen ?? (Vector2)rig.cam.WorldToScreenPoint(botWorld3 ?? (Vector3)botWorld);
         public static Vector2 World(float z = 0) { var r = rig.cam.ScreenPointToRay(screen); float t = Mathf.Abs(r.direction.z) > 1e-5f ? (z - r.origin.z) / r.direction.z : 10; return r.origin + r.direction * t; }
         public static float Ease(float t) { t = Mathf.Clamp01(t); return t * t * (3 - 2 * t); }
         public static float Ease5(float t) { t = Mathf.Clamp01(t); return t * t * t * (t * (6 * t - 15) + 10); }
@@ -40,8 +40,10 @@ namespace Cennet
         public void Real(bool on) { tm.mode.value = on ? TonemappingMode.ACES : TonemappingMode.None; grade.postExposure.value = on ? .55f : 0; grade.contrast.value = on ? 8 : 6; grade.saturation.value = on ? 6 : 4; bloom.intensity.value = on ? .55f : .35f; bloom.threshold.value = on ? .95f : 1; vig.intensity.value = on ? .34f : .28f; cam.nearClipPlane = on ? .03f : .1f; var cd = cam.GetUniversalAdditionalCameraData(); cd.antialiasing = on ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.None; real = on; cam.cullingMask = on ? ~(1 << 5) : ~0; if (on && !titles) { var o = new GameObject("Titles"); o.transform.SetParent(t, false); titles = o.AddComponent<Camera>(); var od = titles.GetUniversalAdditionalCameraData(); od.renderType = CameraRenderType.Overlay; od.renderPostProcessing = false; titles.cullingMask = 1 << 5; titles.nearClipPlane = .1f; titles.farClipPlane = 5; cd.cameraStack.Add(titles); } if (titles) titles.gameObject.SetActive(on); if (!on) { fov = 32; dof.active = false; } }
         Camera titles; public bool real; public void Titles() { if (real && titles) titles.fieldOfView = cam.fieldOfView; }
         /// <summary>Focus distance in metres; none when zero.</summary>
-        public void Focus(float d, float aperture = 2.8f, float mm = 60) { bool on = d > 0; dof.active = on; if (!on) return; dof.mode.value = DepthOfFieldMode.Bokeh; dof.focusDistance.value = d; dof.aperture.value = aperture; dof.focalLength.value = mm; dof.bladeCount.value = 7; }
+        public void Focus(float d, float aperture = 2.8f, float mm = 60) { bool on = d > 0; dof.active = on; if (!on) return; if (Full.Phone) { dof.mode.value = DepthOfFieldMode.Gaussian; dof.gaussianStart.value = d * 1.25f; dof.gaussianEnd.value = d * 2.6f; dof.gaussianMaxRadius.value = 1; return; } dof.mode.value = DepthOfFieldMode.Bokeh; dof.focusDistance.value = d; dof.aperture.value = aperture; dof.focalLength.value = mm; dof.bladeCount.value = 7; }
         public bool free; // free: a chapter moves the camera itself
+        /// <summary>On screens squarer than the pages the picture steps back, so that nothing at the sides is lost.</summary>
+        public float Wide(float f) => 2 * Mathf.Rad2Deg * Mathf.Atan(Mathf.Tan(f * .5f * Mathf.Deg2Rad) * Mathf.Max(1, 1.62f / Mathf.Max(1, cam.aspect)));
         public Rig(Transform root)
         {
             var go = new GameObject("Camera"); go.transform.SetParent(root, false); t = go.transform; cam = go.AddComponent<Camera>(); go.AddComponent<AudioListener>(); go.tag = "MainCamera";
@@ -63,7 +65,7 @@ namespace Cennet
         {
             if (first) { cur = pos; curLook = look; curFov = fov; first = false; }
             float dt = G.dt, T = G.T; if (!free) { cur = G.Damp(cur, pos, follow); curLook = G.Damp(curLook, look, follow); curFov = G.Damp(curFov, fov, follow); curRoll = G.Damp(curRoll, roll, follow); shake = Mathf.Max(0, shake - dt * 1.2f);
-                Vector3 s = new Vector3(Cv.N(T * .11f, 1), Cv.N(T * .13f, 5), 0) * sway * .012f * Mathf.Abs(cur.z - curLook.z); s += new Vector3(Cv.N(T * 9, 2), Cv.N(T * 9, 7), 0) * shake * .2f; t.position = cur + s; Vector3 dir = curLook + s * .6f - t.position; t.rotation = Quaternion.LookRotation(dir.sqrMagnitude > 1e-6f ? dir : Vector3.forward, Vector3.up) * Quaternion.Euler(0, 0, curRoll + Cv.N(T * .09f, 9) * .35f * sway); cam.fieldOfView = curFov; }
+                Vector3 s = new Vector3(Cv.N(T * .11f, 1), Cv.N(T * .13f, 5), 0) * sway * .012f * Mathf.Abs(cur.z - curLook.z); s += new Vector3(Cv.N(T * 9, 2), Cv.N(T * 9, 7), 0) * shake * .2f; t.position = cur + s; Vector3 dir = curLook + s * .6f - t.position; t.rotation = Quaternion.LookRotation(dir.sqrMagnitude > 1e-6f ? dir : Vector3.forward, Vector3.up) * Quaternion.Euler(0, 0, curRoll + Cv.N(T * .09f, 9) * .35f * sway); cam.fieldOfView = Wide(curFov); }
             Titles(); veilT = Mathf.MoveTowards(veilT, veilTo, veilSpeed * dt); veil.SetFloat("_T", veilT); veilObj.gameObject.SetActive(veilT > 0); float h = 2 * .5f * Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad) * 1.05f; veilObj.localScale = new Vector3(h * cam.aspect, h, 1);
         }
     }

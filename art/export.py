@@ -76,7 +76,14 @@ if LOOK=='dark':
             C=np.c_[ao(P,N,.3),np.clip((zw-P[:,2])/(zw-zb),0,1),np.zeros(len(P)),np.ones(len(P))]
         else:
             q=near(P); I,W=KI[q].copy(),KW[q].copy()
-            if nm in('strap','cord'): # smoother than the skin below, so that they do not tear
+            if nm=='strap': # every ring of the band moves as one piece, and gently along its length
+                me_,Pa,*_r=rows(o); R_=Pa.reshape(-1,10,3).mean(1); A_w=np.zeros((len(R_),len(BN)))
+                for i,p in enumerate(R_):
+                    for _,ix,ds in kd.find_n(p,60):
+                        k_=math.exp(-(ds/.011)**2)
+                        for a,b_ in zip(KI[ix],KW[ix]): A_w[i,a]+=k_*b_
+                A_w/=A_w.sum(1)[:,None]; gs=np.exp(-(np.arange(-14,15)/6.5)**2); gs/=gs.sum(); A_w=np.stack([np.convolve(np.r_[[c[0]]*14,c,[c[-1]]*14],gs,'valid') for c in A_w.T],1); o4=np.argsort(-A_w,1)[:,:4]; w4=np.take_along_axis(A_w,o4,1); w4/=w4.sum(1)[:,None]; I=o4[vi//10]; W=w4[vi//10]
+            if nm=='cord': # smoother than the skin below, so that they do not tear
                 I=np.zeros((len(P),4),int); W=np.zeros((len(P),4))
                 for i,p in enumerate(P):
                     w={}
@@ -88,8 +95,15 @@ if LOOK=='dark':
             if nm in('bead',): I,W=rigid(len(P),'lowerarm02.L')
             if nm=='sole' or nm=='sstrap': 
                 for i,p in enumerate(P): I[i]=[bi['foot.L' if p[0]>0 else 'foot.R'],0,0,0]; W[i]=[1,0,0,0]
-            if nm in('pendant','pendantring'): I,W=rigid(len(P),'spine01')
+            if nm in('pendant','pendantring'): # hangs from the lowest point of the cord
+                w={}
+                for _,ix,ds in kd.find_n(pc,60):
+                    k_=math.exp(-(ds/.022)**2)
+                    for a,b_ in zip(KI[ix],KW[ix]): w[a]=w.get(a,0)+k_*b_
+                t4=sorted(w.items(),key=lambda x:-x[1])[:4]; s_=sum(x[1] for x in t4); I=np.zeros((len(P),4),int); W=np.zeros((len(P),4))
+                for k,(a,v) in enumerate(t4): I[:,k]=a; W[:,k]=v/s_
             if nm.startswith(('Human','eyelash','brow')) or 'lash' in nm.lower(): shp=[(k,d[q]) for k,d in sh.items()]; I,W=rigid(len(P),'head')
+        if nm in('strap','sstrap'): C=np.tile([1.,0,0,1],(len(P),1)) # green is how much the wind may move it: not at all
         add(nm,'lash' if 'lash' in nm.lower() else mt,P,N,uv,tt,I,W,C,shp)
 o=bpy.data.objects['hair']; me,P,N,T,LV,UV=rows(o); vi,uv,tt=split(P,N,T,LV,UV); ca_=np.empty(len(me.vertices)*4); me.color_attributes['Col'].data.foreach_get('color',ca_); ca_=ca_.reshape(-1,4); P,N=P[vi],N[vi]; I=np.zeros((len(P),4),int); W=np.zeros((len(P),4)); I[:]=[bi['head'],bi['neck02'],bi['spine01'],0]; lo=st(EY[2]-.07,EY[2]-.21,P[:,2]); W[:,0]=1-lo*.92; W[:,1]=lo*.42; W[:,2]=lo*.50; hz_=np.clip((EY[2]-.02-P[:,2])/.22,0,1); n_out=P-np.array([0,HC[1],0])-np.outer(P[:,2],[0,0,1])+[0,0,0]; n_out/=np.linalg.norm(n_out,axis=1)[:,None]; low_=st(EY[2]+.09,EY[2]+.02,P[:,2])[:,None]; hr=P-HC; hr/=np.linalg.norm(hr,axis=1)[:,None]; N2=hr*(1-low_)+n_out*low_; N2/=np.linalg.norm(N2,axis=1)[:,None]; A_=np.zeros(len(P)); A_=ao(P,N2,.08); add('hair' if LOOK=='dark' else 'hair_'+LOOK,'hair',P,N2,uv,tt,I,W,np.c_[A_,np.clip(ca_[vi,0],0,1.2)/1.2,hz_,ca_[vi,2]])
 def wstr(f,s): s=s.encode(); f.write(struct.pack('<i',len(s))+s)
